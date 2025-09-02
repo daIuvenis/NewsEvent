@@ -50,6 +50,7 @@ struct NewsListView: View {
                             
                             if viewModel.isLoadingMore {
                                 ProgressView().padding(.vertical, 16)
+                                    .backgroundStyle(.white)
                             }
                         }
                         .background(Color.clear)
@@ -61,6 +62,7 @@ struct NewsListView: View {
             }
             .task { await viewModel.loadNews() }
         }
+        .background(Color(UIColor(red: 56/255, green: 56/255, blue: 56/255, alpha: 1.0)))
     }
 }
 

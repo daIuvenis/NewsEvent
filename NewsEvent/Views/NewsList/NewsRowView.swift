@@ -49,7 +49,8 @@ struct NewsRowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             
             if let description = article.description {
-                Text(description)
+                let cleanedText = description.trimmingCharacters(in: .whitespacesAndNewlines)
+                Text(cleanedText)
                     .font(.custom("Poppins-Medium", size: 16))
                     .foregroundStyle(.white)
                     .padding(.horizontal)
@@ -74,9 +75,10 @@ struct NewsRowView: View {
                 .scaledToFill()
                 .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200)
                 .clipped()
+                .transaction { $0.animation = nil }
             }
         }
-//        .background(Color.black)
+        .contentShape(Rectangle())
     }
 }
 
@@ -89,6 +91,7 @@ struct NewsRowView: View {
             title: "Sample Title",
             link: "https://www.bbc.com/sport/football/videos/ckgj0n5gp41o?at_medium=RSS&at_campaign=rss",
             description: "asdsadsad sa dsa ds ad sa d",
+            detailsDescription: "s",
             pubDate: Date().addingTimeInterval(-3600),
             mediaThumbnail: "https://ichef.bbci.co.uk/ace/standard/740/cpsprodpb/7592/live/80b0af40-7e7d-11f0-83cc-c5da98c419b8.jpg"
         )
