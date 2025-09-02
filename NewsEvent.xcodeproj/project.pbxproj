@@ -15,22 +15,9 @@
 		CE69F85C2E53AF0C00FBD30E /* NewsEvent.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NewsEvent.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		CEC37DC92E55C26300C0BCEB /* Exceptions for "NewsEvent" folder in "NewsEvent" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = CE69F85B2E53AF0C00FBD30E /* NewsEvent */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		CE69F85E2E53AF0C00FBD30E /* NewsEvent */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				CEC37DC92E55C26300C0BCEB /* Exceptions for "NewsEvent" folder in "NewsEvent" target */,
-			);
 			path = NewsEvent;
 			sourceTree = "<group>";
 		};
