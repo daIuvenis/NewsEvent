@@ -14,7 +14,7 @@ final class RssConnector {
     func fetchNews(
         for link: RssLink,
         maxCacheAge: TimeInterval = 15 * 60
-    ) async throws -> [BBCNewsArticle] {
+    ) async throws -> [NewsArticle] {
         if let cached = FeedCache.shared.load(for: link.cacheKey, maxAge: maxCacheAge) {
             return cached
         }
@@ -44,12 +44,12 @@ final class RssConnector {
         let feed = try parser.parse().get()
         guard let rss = feed.rssFeed else { return [] }
         
-        let articles: [BBCNewsArticle] = (rss.items ?? [])
+        let articles: [NewsArticle] = (rss.items ?? [])
             .compactMap { item in
                 guard let title = item.title, let linkStr = item.link else { return nil }
                 let imageURL = self.extractImageURL(from: item)
                 
-                return BBCNewsArticle(
+                return NewsArticle(
                     guid: item.link,
                     provider: rss.title ?? link.providerName,
                     title: title,
@@ -107,18 +107,18 @@ enum RssLink {
     }
     
     var cacheKey: String {
-            switch self {
-            case .bbcNews: return "bbcNews"
-            case .nytWorld: return "nytWorld"
-            case .polygon: return "polygon"
-            }
+        switch self {
+        case .bbcNews: return "bbcNews"
+        case .nytWorld: return "nytWorld"
+        case .polygon: return "polygon"
         }
-
-        var providerName: String {
-            switch self {
-            case .bbcNews: return "BBC"
-            case .nytWorld: return "NYT"
-            case .polygon: return "POL"
-            }
+    }
+    
+    var providerName: String {
+        switch self {
+        case .bbcNews: return "BBC"
+        case .nytWorld: return "NYT"
+        case .polygon: return "POL"
         }
+    }
 }

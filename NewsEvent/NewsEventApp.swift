@@ -6,11 +6,16 @@
 //
 
 import SwiftUI
+import GoogleMobileAds
 
 @available(iOS 17.0, *)
 @main
 struct NewsEventApp: App {
-    init() { configureURLCache() }
+    init() {
+        configureURLCache()
+        MobileAds.shared.start(completionHandler: nil)
+    }
+    
     var body: some Scene {
         WindowGroup {
             ContentView()

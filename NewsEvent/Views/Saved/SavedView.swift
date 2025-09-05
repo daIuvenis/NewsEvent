@@ -9,7 +9,7 @@ import SwiftUI
 
 @available(iOS 17.0, *)
 struct SavedView: View {
-    @State private var saved: [BBCNewsArticle] = FeedCache.shared.loadSaved()
+    @State private var saved: [NewsArticle] = FeedCache.shared.loadSaved()
     
     var body: some View {
         VStack {

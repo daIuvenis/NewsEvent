@@ -2,12 +2,12 @@ import Foundation
 
 struct CachedFeed: Codable {
     let fetchedAt: Date
-    let articles: [BBCNewsArticle]
+    let articles: [NewsArticle]
 }
 
 struct SavedArticles: Codable {
     let savedAt: Date
-    let articles: [BBCNewsArticle]
+    let articles: [NewsArticle]
 }
 
 final class FeedCache {
@@ -19,19 +19,17 @@ final class FeedCache {
         return dir.appendingPathComponent("feed-\(key).json")
     }
 
-    func load(for key: String, maxAge: TimeInterval) -> [BBCNewsArticle]? {
+    func load(for key: String, maxAge: TimeInterval) -> [NewsArticle]? {
         let url = cacheURL(for: key)
         guard let data = try? Data(contentsOf: url),
               let cached = try? JSONDecoder().decode(CachedFeed.self, from: data) else { return nil }
-        print("Loaded cached feed for \(key)")
-        print(cached)
         if Date().timeIntervalSince(cached.fetchedAt) <= maxAge {
             return cached.articles
         }
         return nil
     }
 
-    func save(_ articles: [BBCNewsArticle], for key: String) {
+    func save(_ articles: [NewsArticle], for key: String) {
         let payload = CachedFeed(fetchedAt: Date(), articles: articles)
         if let data = try? JSONEncoder().encode(payload) {
             try? data.write(to: cacheURL(for: key), options: .atomic)
@@ -55,7 +53,7 @@ final class FeedCache {
 
 extension FeedCache {
     private var savedKey: String { "savedArticles" }
-    func loadSaved() -> [BBCNewsArticle] {
+    func loadSaved() -> [NewsArticle] {
         let url = cacheURL(for: savedKey)
         guard let data = try? Data(contentsOf: url),
               let cached = try? JSONDecoder().decode(SavedArticles.self, from: data)
@@ -63,7 +61,7 @@ extension FeedCache {
         return cached.articles
     }
     
-    func saveSaved(_ articles: [BBCNewsArticle]) {
+    func saveSaved(_ articles: [NewsArticle]) {
         let payload = SavedArticles(savedAt: Date(), articles: articles)
         if let data = try? JSONEncoder().encode(payload) {
             try? data.write(to: cacheURL(for: savedKey), options: .atomic)
@@ -76,13 +74,12 @@ extension FeedCache {
         saveSaved(saved)
     }
     
-    func updateArticleWithDescription(article: BBCNewsArticle, description: String) {
+    func updateArticleWithDescription(article: NewsArticle, description: String) {
         var savedArticles = loadSaved()
         
         if let index = savedArticles.firstIndex(where: { $0.id == article.id }) {
             let oldArticle = savedArticles[index]
-            print(article.id)
-            let updatedArticle = BBCNewsArticle(
+            let updatedArticle = NewsArticle(
                 guid: oldArticle.link,
                 provider: oldArticle.provider,
                 title: oldArticle.title,
@@ -96,7 +93,7 @@ extension FeedCache {
             savedArticles[index] = updatedArticle
             saveSaved(savedArticles)
         } else {
-            let minimalArticle = BBCNewsArticle(
+            let minimalArticle = NewsArticle(
                 guid: article.id,
                 provider: article.provider,
                 title: article.title,
@@ -109,7 +106,6 @@ extension FeedCache {
             
             savedArticles.append(minimalArticle)
             saveSaved(savedArticles)
-            print("Minimal article created from URL only")
         }
     }
 }

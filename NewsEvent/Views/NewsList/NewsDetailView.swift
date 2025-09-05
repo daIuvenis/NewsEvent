@@ -8,84 +8,29 @@
 import SwiftUI
 
 struct NewsDetailView: View {
-    let article: BBCNewsArticle
+    let article: NewsArticle
     let onToggleSave: () -> Void
     let isSaved: Bool
     
     var urlImage: String? { article.highResThumbnail ?? article.mediaThumbnail }
-    @Environment(\.dismiss) private var dismiss
     
+    @State private var didRegisterOpen = false
+    @State private var sessionID = UUID()
     @StateObject private var viewModel = DescriptionViewModel()
-
+    
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.left")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 20, height: 20)
-                            .foregroundStyle(.white)
-                            .padding(8)
-                    }
-                    .buttonStyle(.plain)
-
-                    Spacer()
-
-                    Button(action: onToggleSave) {
-                        Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 20, height: 20)
-                            .foregroundStyle(isSaved ? .red : .gray)
-                            .padding(8)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 12)
-
-                Rectangle().fill(.white.opacity(0.15)).frame(height: 1)
-
-                Text("\(article.provider) · \(article.publishedRelative)")
-                    .font(.custom("Poppins-Regular", size: 12))
-                    .foregroundStyle(.gray)
-                    .padding(.horizontal, 12)
-                    .padding(.top, 8)
-
-                Text(article.title)
-                    .font(.custom("Poppins-SemiBold", size: 20))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-
-                if let linkURL = URL(string: article.link) {
-                    Link("read in source", destination: linkURL)
-                        .font(.custom("Poppins-Medium", size: 16))
-                        .foregroundStyle(.red)
-                        .underline()
-                        .padding(.horizontal, 16)
-                }
-
-                if let urlStr = urlImage, let url = URL(string: urlStr) {
-                    AsyncImage(url: url) { phase in
-                        switch phase {
-                        case .empty:
-                            ProgressView().frame(height: 200)
-                        case .success(let image):
-                            image.resizable().scaledToFill()
-                        case .failure:
-                            Image(systemName: "photo")
-                                .resizable().scaledToFit().opacity(0.4)
-                        @unknown default:
-                            EmptyView()
-                        }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 220)
-                    .clipped()
-                    .transaction { $0.animation = nil }
-                }
-
-                descriptionSection
+                Header(
+                    onToggleSave: onToggleSave,
+                    isSaved: isSaved
+                )
+                divider
+                providerAndDate
+                titleSection
+                if let link = URL(string: article.link) { SourceLink(url: link) }
+                if let urlStr = urlImage, let url = URL(string: urlStr) { NewsImage(url: url) }
+                NewsDescription(viewModel: viewModel)
             }
             .padding(.top, 8)
         }
@@ -95,16 +40,112 @@ struct NewsDetailView: View {
         .task {
             await viewModel.loadDescription(for: article)
         }
+        .onAppear {
+            guard !didRegisterOpen else { return }
+            didRegisterOpen = true
+            InterstitialManager.shared.registerOpenAndMaybeShow(sessionID: sessionID)
+        }
     }
     
-    private var descriptionSection: some View {
+    @ViewBuilder
+    private var divider: some View {
+        Rectangle()
+            .fill(.white.opacity(0.15))
+            .frame(height: 1)
+    }
+    
+    @ViewBuilder
+    private var providerAndDate: some View {
+        Text("\(article.provider) · \(article.publishedRelative)")
+            .font(.custom("Poppins-Regular", size: 12))
+            .foregroundStyle(.gray)
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+    }
+    
+    @ViewBuilder
+    private var titleSection: some View {
+        Text(article.title)
+            .font(.custom("Poppins-SemiBold", size: 20))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+    }
+}
+
+private struct SourceLink: View {
+    let url: URL
+    
+    var body: some View {
+        Link("read in source", destination: url)
+            .font(.custom("Poppins-Medium", size: 16))
+            .foregroundStyle(.red)
+            .underline()
+            .padding(.horizontal, 16)
+    }
+}
+
+private struct Header: View {
+    let onToggleSave: () -> Void
+    let isSaved: Bool
+    
+    @Environment(\.dismiss) private var dismiss
+    
+    var body: some View {
+        HStack {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.left")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(.white)
+                    .padding(8)
+            }
+            .buttonStyle(.plain)
+            
+            Spacer()
+            
+            Button(action: onToggleSave) {
+                Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(isSaved ? .red : .gray)
+                    .padding(8)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12)
+    }
+}
+
+private struct NewsImage: View {
+    let url: URL
+    
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            switch phase {
+            case .empty:
+                ProgressView().frame(height: 200)
+            case .success(let image):
+                image.resizable().scaledToFill()
+            case .failure:
+                Image(systemName: "photo")
+                    .resizable().scaledToFit().opacity(0.4)
+            @unknown default:
+                EmptyView()
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 220)
+        .clipped()
+        .transaction { $0.animation = nil }
+    }
+}
+
+private struct NewsDescription: View {
+    @ObservedObject var viewModel: DescriptionViewModel
+    
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-//            if let desc = article.description {
-//                let cleanedText = desc.trimmingCharacters(in: .whitespacesAndNewlines)
-//                Text(cleanedText)
-//                    .font(.custom("Poppins-Medium", size: 14))
-//                    .foregroundStyle(.white)
-//            }
             
             if let loadedDescription = viewModel.feedDescription {
                 Text(loadedDescription)
@@ -131,9 +172,8 @@ struct NewsDetailView: View {
     }
 }
 
-
 #Preview {
-    let mock = BBCNewsArticle(
+    let mock = NewsArticle(
         guid: nil,
         provider: "BBC",
         title: "Sample title",
@@ -141,7 +181,7 @@ struct NewsDetailView: View {
         description: "Short abstract…Short abstract…Short abstract…",
         detailsDescription: "a",
         pubDate: Date(),
-        mediaThumbnail: nil
+        mediaThumbnail: "https://images.pexels.com/photos/33724872/pexels-photo-33724872.jpeg?cs=srgb&dl=pexels-loutphy-33724872.jpg&fm=jpg"
     )
     NewsDetailView(article: mock, onToggleSave: {}, isSaved: false)
 }

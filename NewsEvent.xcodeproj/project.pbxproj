@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9D9B181A2E69AA79006B6677 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 9D9B18192E69AA79006B6677 /* GoogleMobileAds */; };
 		CECE850E2E5507CC00736D57 /* FeedKit in Frameworks */ = {isa = PBXBuildFile; productRef = CECE850D2E5507CC00736D57 /* FeedKit */; };
 		CEF194AA2E60AC21002CC5ED /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = CEF194A92E60AC21002CC5ED /* SwiftSoup */; };
 /* End PBXBuildFile section */
@@ -16,7 +17,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		CEC37DC92E55C26300C0BCEB /* Exceptions for "NewsEvent" folder in "NewsEvent" target */ = {
+		9D9B18152E68660B006B6677 /* Exceptions for "NewsEvent" folder in "NewsEvent" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -29,7 +30,7 @@
 		CE69F85E2E53AF0C00FBD30E /* NewsEvent */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				CEC37DC92E55C26300C0BCEB /* Exceptions for "NewsEvent" folder in "NewsEvent" target */,
+				9D9B18152E68660B006B6677 /* Exceptions for "NewsEvent" folder in "NewsEvent" target */,
 			);
 			path = NewsEvent;
 			sourceTree = "<group>";
@@ -41,6 +42,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9D9B181A2E69AA79006B6677 /* GoogleMobileAds in Frameworks */,
 				CECE850E2E5507CC00736D57 /* FeedKit in Frameworks */,
 				CEF194AA2E60AC21002CC5ED /* SwiftSoup in Frameworks */,
 			);
@@ -87,6 +89,7 @@
 			packageProductDependencies = (
 				CECE850D2E5507CC00736D57 /* FeedKit */,
 				CEF194A92E60AC21002CC5ED /* SwiftSoup */,
+				9D9B18192E69AA79006B6677 /* GoogleMobileAds */,
 			);
 			productName = NewsEvent;
 			productReference = CE69F85C2E53AF0C00FBD30E /* NewsEvent.app */;
@@ -119,6 +122,7 @@
 			packageReferences = (
 				CECE850C2E5507CC00736D57 /* XCRemoteSwiftPackageReference "FeedKit" */,
 				CEF194A82E60AC21002CC5ED /* XCRemoteSwiftPackageReference "SwiftSoup" */,
+				9D9B18182E69AA79006B6677 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = CE69F85D2E53AF0C00FBD30E /* Products */;
@@ -358,6 +362,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		9D9B18182E69AA79006B6677 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.10.0;
+			};
+		};
 		CECE850C2E5507CC00736D57 /* XCRemoteSwiftPackageReference "FeedKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/nmdias/FeedKit";
@@ -377,6 +389,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		9D9B18192E69AA79006B6677 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9D9B18182E69AA79006B6677 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
 		CECE850D2E5507CC00736D57 /* FeedKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = CECE850C2E5507CC00736D57 /* XCRemoteSwiftPackageReference "FeedKit" */;

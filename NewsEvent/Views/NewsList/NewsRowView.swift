@@ -10,82 +10,111 @@ import SwiftUI
 @available(iOS 17.0, *)
 struct NewsRowView: View {
     
-    let article: BBCNewsArticle
+    let article: NewsArticle
     let isSaved: Bool
     let onToggleSave: () -> Void
     
     var urlImage: String? {
         article.highResThumbnail ?? article.mediaThumbnail
     }
-    var date: String { article.publishedRelative }
-    var provider: String { article.provider }
-    var title: String { article.title }
     
     var body: some View {
         VStack(alignment: .center, spacing: 0) {
-            HStack {
-                Text("\(provider) · \(date)")
-                    .font(.custom("Poppins-Regular", size: 12))
-                    .foregroundStyle(Color.gray)
-                Spacer()
-                
-                Button(action: onToggleSave) {
-                    Image(systemName: "bookmark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 28, height: 28)
-                        .foregroundStyle(isSaved ? .red : .gray)
-                }
-                .buttonStyle(.plain)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            
-            Text(title)
-                .font(.custom("Poppins-SemiBold", size: 24))
-                .padding(.bottom, 8)
-                .padding(.horizontal)
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            
-            if let description = article.description {
-                let cleanedText = description.trimmingCharacters(in: .whitespacesAndNewlines)
-                Text(cleanedText)
-                    .font(.custom("Poppins-Medium", size: 16))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            
+            Header(
+                provider: article.provider,
+                date: article.publishedRelative,
+                isSaved: isSaved,
+                onToggleSave: onToggleSave
+            )
+            titleSection
+            descriptionSection
             if let url = URL(string: urlImage ?? "") {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .empty:
-                        ProgressView().frame(width: 60, height: 60)
-                    case .success(let image):
-                        image.resizable().scaledToFit()
-                    case .failure(_):
-                        Image(systemName: "camera.metering.unknown")
-                        
-                    @unknown default:
-                        EmptyView()
-                    }
-                }
-                .scaledToFill()
-                .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200)
-                .clipped()
-                .transaction { $0.animation = nil }
+                NewsImage(url: url)
             }
         }
         .contentShape(Rectangle())
+    }
+    
+    @ViewBuilder
+    private var titleSection: some View {
+        Text(article.title)
+            .font(.custom("Poppins-SemiBold", size: 24))
+            .padding(.bottom, 8)
+            .padding(.horizontal)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    
+    @ViewBuilder
+    private var descriptionSection: some View {
+        if let description = article.description {
+            let cleanedText = description.trimmingCharacters(in: .whitespacesAndNewlines)
+            Text(cleanedText)
+                .font(.custom("Poppins-Medium", size: 16))
+                .foregroundStyle(.white)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+//TODO: private struct
+private struct Header: View {
+    let provider: String
+    let date: String
+    let isSaved: Bool
+    let onToggleSave: () -> Void
+    
+    var body: some View {
+        HStack {
+            Text("\(provider) · \(date)")
+                .font(.custom("Poppins-Regular", size: 12))
+                .foregroundStyle(Color.gray)
+            Spacer()
+            
+            Button(action: onToggleSave) {
+                Image(systemName: "bookmark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
+                    .foregroundStyle(isSaved ? .red : .gray)
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+    }
+}
+
+private struct NewsImage: View {
+    let url: URL
+    
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            switch phase {
+            case .empty:
+                ProgressView().frame(width: 60, height: 60)
+            case .success(let image):
+                image.resizable().scaledToFit()
+            case .failure(_):
+                Image(systemName: "camera.metering.unknown")
+                
+            @unknown default:
+                EmptyView()
+            }
+        }
+        .scaledToFill()
+        .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200)
+        .clipped()
+        .transaction { $0.animation = nil }
     }
 }
 
 #Preview {
     if #available(iOS 17.0, *) {
         
-        let mock = BBCNewsArticle(
+        let mock = NewsArticle(
             guid: "Asdsadsadas",
             provider: "BVC",
             title: "Sample Title",

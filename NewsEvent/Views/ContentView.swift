@@ -11,27 +11,35 @@ import SwiftUI
 struct ContentView: View {
     @State private var selectedTab: TabBarView.Tab = .home
     @StateObject private var viewModel = NewsViewModel()
+    @ObservedObject private var network = NetworkMonitor.shared
     
     var body: some View {
-        NavigationStack {
-            TabView(selection: $selectedTab) {
-                NewsListView()
-                    .tag(TabBarView.Tab.home)
-                SearchView()
-                    .tag(TabBarView.Tab.search)
-                NotificationView()
-                    .tag(TabBarView.Tab.notification)
-                SavedView()
-                    .tag(TabBarView.Tab.saved)
-            }
-            .safeAreaInset(edge: .bottom) {
-                TabBarView(selectedTab: $selectedTab)
+        ZStack(alignment: .bottom) {
+            NavigationStack {
+                VStack {
+                    switch selectedTab {
+                    case .home:
+                        NewsListView()
+                    case .search:
+                        SearchView()
+                    case .notification:
+                        NotificationView()
+                    case .saved:
+                        SavedView()
+                    }
+                }
+                .navigationDestination(for: NewsArticle.self) { article in
+                    NewsDetailView(
+                        article: article,
+                        onToggleSave: { viewModel.toggleSave(for: article) },
+                        isSaved: viewModel.isSaved(article)
+                    )
+                }
             }
             
-            .navigationDestination(for: BBCNewsArticle.self) { article in
-                NewsDetailView(article: article, onToggleSave: { viewModel.toggleSave(for: article) }, isSaved: viewModel.isSaved(article))
-            }
+            TabBarView(selectedTab: $selectedTab)
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 }
 

@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct BBCNewsArticle: Identifiable, Hashable, Codable {
+struct NewsArticle: Identifiable, Hashable, Codable {
     var id: String { guid ?? link }
     let guid: String?
     let provider: String!

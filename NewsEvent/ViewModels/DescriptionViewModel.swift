@@ -12,8 +12,8 @@ final class DescriptionViewModel: ObservableObject {
     @Published var feedDescription: String?
     @Published var isLoading = false
     @Published var error: Error?
-
-    func loadDescription(for article: BBCNewsArticle) async {
+    
+    func loadDescription(for article: NewsArticle) async {
         guard let url = URL(string: article.link) else { return }
         
         isLoading = true

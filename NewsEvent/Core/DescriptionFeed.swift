@@ -13,12 +13,11 @@ final class DescriptionFeed {
     
     func fetchDescriptionFromBBCNews(
         from url: URL,
-        article: BBCNewsArticle? = nil,
+        article: NewsArticle? = nil,
         maxCacheAge: TimeInterval = 15 * 60
     ) async throws -> String? {
         
         if let cachedDescription = getCachedDescription(for: url, maxCacheAge: maxCacheAge) {
-            print("cache")
             return cachedDescription
         }
         
@@ -56,7 +55,7 @@ final class DescriptionFeed {
     
     func fetchDescriptionFromPolygon(
         from url: URL,
-        article: BBCNewsArticle,
+        article: NewsArticle,
         maxCacheAge: TimeInterval = 15 * 60
     ) async throws -> String? {
         var allText = ""
@@ -92,8 +91,7 @@ final class DescriptionFeed {
         guard let cachedArticles = FeedCache.shared.load(for: stringUrl, maxAge: maxCacheAge) else {
             return nil
         }
-        print("for url \(stringUrl)")
-
+        
         return cachedArticles
             .first { $0.link == url.absoluteString }?
             .detailsDescription?
@@ -106,7 +104,7 @@ final class DescriptionFeed {
     
     private func saveDescriptionToCache(
         _ description: String,
-        article: BBCNewsArticle,
+        article: NewsArticle,
         for url: URL
     ) {
         let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -120,7 +118,7 @@ final class DescriptionFeed {
     
     private func returnDescription(
         allText: String,
-        article: BBCNewsArticle,
+        article: NewsArticle,
         stringUrl: String
     ) -> String {
         let trimmedDescription = allText.trimmingCharacters(in: .whitespacesAndNewlines)
