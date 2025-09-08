@@ -9,7 +9,7 @@ import SwiftUI
 
 @available(iOS 17.0, *)
 struct SavedView: View {
-    @State private var saved: [NewsArticle] = FeedCache.shared.loadSaved()
+    @StateObject private var viewModel = SavedViewModel()
     
     var body: some View {
         VStack {
@@ -21,7 +21,7 @@ struct SavedView: View {
                 .frame(height: 1)
                 .background(Color.gray)
             
-            if saved.isEmpty {
+            if viewModel.savedArticles.isEmpty {
                 ContentUnavailableView("No saved articles", systemImage: "bookmark")
                     .font(.custom("Poppins-Medium", size: 25))
                     .foregroundStyle(.white)
@@ -29,16 +29,13 @@ struct SavedView: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(saved) { article in
+                        ForEach(viewModel.savedArticles) { article in
                             NavigationLink(value: article) {
                                 NewsRowView(
                                     article: article,
                                     isSaved: true,
                                     onToggleSave: {
-                                        var current = FeedCache.shared.loadSaved()
-                                        current.removeAll { $0.id == article.id }
-                                        FeedCache.shared.saveSaved(current)
-                                        saved = FeedCache.shared.loadSaved()
+                                        viewModel.removeArticle(article)
                                     }
                                 )
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,12 +50,19 @@ struct SavedView: View {
                     .contentMargins(.horizontal, 0)
                 }
                 .refreshable {
-                    saved = FeedCache.shared.loadSaved()
+                    await viewModel.loadSavedArticles()
                 }
             }
         }
-        .task { saved = FeedCache.shared.loadSaved() }
+        .task {
+            await viewModel.loadSavedArticles()
+        }
         .background(Color(UIColor(red: 56/255, green: 56/255, blue: 56/255, alpha: 1.0)))
+        .alert("Error", isPresented: $viewModel.showError) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(viewModel.errorMessage ?? "Unknown error occurred")
+        }
     }
 }
 
@@ -66,6 +70,6 @@ struct SavedView: View {
     if #available(iOS 17.0, *) {
         SavedView()
     } else {
-        // Fallback on earlier versions
+        EmptyView()
     }
 }

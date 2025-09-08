@@ -12,7 +12,6 @@ import GoogleMobileAds
 @main
 struct NewsEventApp: App {
     init() {
-        configureURLCache()
         MobileAds.shared.start(completionHandler: nil)
     }
     

@@ -11,13 +11,19 @@ import SwiftSoup
 final class DescriptionFeed {
     static let shared = DescriptionFeed()
     
+    private let cache: FeedCaching
+    
+    init(cache: FeedCaching = FeedCache.shared) {
+        self.cache = cache
+    }
+    
     func fetchDescriptionFromBBCNews(
-        from url: URL,
-        article: NewsArticle? = nil,
-        maxCacheAge: TimeInterval = 15 * 60
+            from url: URL,
+            article: NewsArticle? = nil,
+            maxCacheAge: TimeInterval = 15 * 60
     ) async throws -> String? {
         
-        if let cachedDescription = getCachedDescription(for: url, maxCacheAge: maxCacheAge) {
+        if let cachedDescription = try getCachedDescription(for: url, maxCacheAge: maxCacheAge) {
             return cachedDescription
         }
         
@@ -37,30 +43,33 @@ final class DescriptionFeed {
                     }
                 }
             }
-            saveDescriptionToCache(
-                allText,
-                article: article!,
-                for: url
-            )
-            return returnDescription(
+            
+            if let article = article {
+                try saveDescriptionToCache(
+                    allText,
+                    article: article,
+                    for: url
+                )
+            }
+            
+            return try fetchDescription(
                 allText: allText,
-                article: article!,
+                article: article,
                 stringUrl: url.absoluteString
             )
-            
         }
         
         return nil
     }
     
     func fetchDescriptionFromPolygon(
-        from url: URL,
-        article: NewsArticle,
-        maxCacheAge: TimeInterval = 15 * 60
+            from url: URL,
+            article: NewsArticle,
+            maxCacheAge: TimeInterval = 15 * 60
     ) async throws -> String? {
         var allText = ""
         
-        if let cachedDescription = getCachedDescription(for: url, maxCacheAge: maxCacheAge) {
+        if let cachedDescription = try getCachedDescription(for: url, maxCacheAge: maxCacheAge) {
             return cachedDescription
         }
         
@@ -76,54 +85,72 @@ final class DescriptionFeed {
                 }
             }
         }
-        saveDescriptionToCache(allText, article: article, for: url)
         
-        return returnDescription(
+        try saveDescriptionToCache(allText, article: article, for: url)
+        
+        return try fetchDescription(
             allText: allText,
             article: article,
             stringUrl: url.absoluteString
         )
     }
     
-    private func getCachedDescription(for url: URL, maxCacheAge: TimeInterval) -> String? {
+    private func getCachedDescription(for url: URL, maxCacheAge: TimeInterval) throws -> String? {
         let stringUrl = url.absoluteString
         
-        guard let cachedArticles = FeedCache.shared.load(for: stringUrl, maxAge: maxCacheAge) else {
+        do {
+            let cachedArticles = try cache.loadSaved()
+            
+            return cachedArticles
+                .first { $0.link == url.absoluteString }?
+                .detailsDescription?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty == false
+            ? cachedArticles.first { $0.link == url.absoluteString }?.detailsDescription
+            : nil
+            
+        } catch {
             return nil
         }
-        
-        return cachedArticles
-            .first { $0.link == url.absoluteString }?
-            .detailsDescription?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .isEmpty == false
-        ? cachedArticles.first?.detailsDescription
-        : nil
-        
     }
     
     private func saveDescriptionToCache(
-        _ description: String,
-        article: NewsArticle,
-        for url: URL
-    ) {
+            _ description: String,
+            article: NewsArticle,
+            for url: URL
+    ) throws {
         let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
         
         guard !trimmedDescription.isEmpty else { return }
-        FeedCache.shared.updateArticleWithDescription(
-            article: article,
-            description: trimmedDescription
-        )
+        
+        do {
+            try cache.updateArticleWithDescription(
+                article: article,
+                description: trimmedDescription
+            )
+        } catch {
+            print("Failed to save description to cache: \(error.localizedDescription)")
+        }
     }
     
-    private func returnDescription(
-        allText: String,
-        article: NewsArticle,
-        stringUrl: String
-    ) -> String {
+    private func fetchDescription(
+            allText: String,
+            article: NewsArticle?,
+            stringUrl: String
+    ) throws -> String {
         let trimmedDescription = allText.trimmingCharacters(in: .whitespacesAndNewlines)
         
-        FeedCache.shared.updateArticleWithDescription(article: article, description: trimmedDescription)
+        if let article = article {
+            do {
+                try cache.updateArticleWithDescription(
+                    article: article,
+                    description: trimmedDescription
+                )
+            } catch {
+                print("Failed to update article description: \(error.localizedDescription)")
+            }
+        }
+        
         return trimmedDescription
     }
 }

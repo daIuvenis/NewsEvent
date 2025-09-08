@@ -14,7 +14,7 @@ struct NewsArticle: Identifiable, Hashable, Codable {
     let title: String
     let link: String
     let description: String?
-    let detailsDescription: String?
+    var detailsDescription: String?
     let pubDate: Date
     let mediaThumbnail: String!
     
@@ -27,6 +27,6 @@ struct NewsArticle: Identifiable, Hashable, Codable {
     
     var highResThumbnail: String? {
         guard let thumb = mediaThumbnail else { return nil }
-        return bbcHighResImage(from: thumb, targetWidth: 720)
+        return BBCImageURLProcessor.highResImageURL(from: thumb, targetWidth: 720)
     }
 }

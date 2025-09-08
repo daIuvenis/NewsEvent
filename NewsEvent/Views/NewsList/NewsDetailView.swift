@@ -39,11 +39,9 @@ struct NewsDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await viewModel.loadDescription(for: article)
-        }
-        .onAppear {
             guard !didRegisterOpen else { return }
             didRegisterOpen = true
-            InterstitialManager.shared.registerOpenAndMaybeShow(sessionID: sessionID)
+            InterstitialManager.shared.handleAdDisplay(for: sessionID)
         }
     }
     

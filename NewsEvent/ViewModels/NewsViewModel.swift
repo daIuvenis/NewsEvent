@@ -11,6 +11,7 @@ import Combine
 @available(iOS 17.0, *)
 @MainActor
 final class NewsViewModel: ObservableObject {
+    
     @Published var articles: [NewsArticle] = []
     @Published var isLoading: Bool = false
     @Published var errorMessage: String? = nil
@@ -18,86 +19,45 @@ final class NewsViewModel: ObservableObject {
     @Published private(set) var visibleCount: Int = 0
     @Published var isLoadingMore = false
     @Published private(set) var savedIDs: Set<String> = []
-    
-    init() {
-        let saved = FeedCache.shared.loadSaved()
-        self.savedIDs = Set(saved.map(\.id))
-    }
-    
+        
+    private let cache: FeedCaching
+    private let rssConnector: RssConnecting
+    private let networkMonitor: NetworkMonitoring
     private let pageSize = 10
-    
-    private var items: [NewsArticle] = []
-    
-    var visibleArticles: [NewsArticle] {
-        Array(articles.prefix(visibleCount))
+    private var hasLoadedSavedArticles = false
+        
+    init(
+        cache: FeedCaching = FeedCache.shared,
+        rssConnector: RssConnecting = RssConnector.shared,
+        networkMonitor: NetworkMonitoring = NetworkMonitor.shared
+    ) {
+        self.cache = cache
+        self.rssConnector = rssConnector
+        self.networkMonitor = networkMonitor
     }
     
-    private let monitor = NetworkMonitor.shared
+    // MARK: - Public Methods
     
-    @MainActor
+    func loadInitialData() async {
+        await loadSavedArticles()
+        await loadNews()
+    }
+    
     func loadNews() async {
         guard !isLoading else { return }
+        
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
         
         let links: [RssLink] = [.bbcNews, .nytWorld, .polygon]
         
-        guard NetworkMonitor.shared.isConnected else {
-            let cached = links
-                .compactMap {
-                    FeedCache.shared.load(
-                        for: $0.cacheKey,
-                        maxAge: .greatestFiniteMagnitude
-                    )
-                }
-                .flatMap { $0 }
-            
-            let unique = dedupByIDKeepingNewest(cached)
-            let sorted = unique.sorted { $0.pubDate > $1.pubDate }
-            
-            self.articles = sorted
-            self.visibleCount = min(pageSize, sorted.count)
+        guard networkMonitor.isConnected else {
+            await loadFromCache(links: links)
             return
         }
         
-        do {
-            var fetchedAll: [NewsArticle] = []
-            try await withThrowingTaskGroup(of: [NewsArticle].self) { group in
-                for link in links {
-                    group.addTask { try await RssConnector.shared.fetchNews(for: link) }
-                }
-                for try await batch in group {
-                    fetchedAll.append(contentsOf: batch)
-                }
-            }
-            
-            let unique = dedupByIDKeepingNewest(fetchedAll)
-            let sorted = unique.sorted { $0.pubDate > $1.pubDate }
-            
-            self.articles = sorted
-            self.visibleCount = min(pageSize, sorted.count)
-            
-        } catch {
-            self.errorMessage = error.localizedDescription
-            
-            let cached = links
-                .compactMap {
-                    FeedCache.shared.load(
-                        for: $0.cacheKey,
-                        maxAge: .greatestFiniteMagnitude
-                    )
-                }
-                .flatMap { $0 }
-            
-            if !cached.isEmpty {
-                let unique = dedupByIDKeepingNewest(cached)
-                let sorted = unique.sorted { $0.pubDate > $1.pubDate }
-                self.articles = sorted
-                self.visibleCount = min(pageSize, sorted.count)
-            }
-        }
-        
+        await fetchFromNetwork(links: links)
     }
     
     func loadMoreIfNeeded(current item: NewsArticle?) {
@@ -114,33 +74,134 @@ final class NewsViewModel: ObservableObject {
         }
     }
     
-    func dedupByIDKeepingNewest(_ articles: [NewsArticle]) -> [NewsArticle] {
-        let grouped = Dictionary(grouping: articles, by: \.id)
-        return grouped.values.compactMap { group in
-            group.max(by: { $0.pubDate < $1.pubDate })
-        }
-    }
-    
     func toggleSave(for article: NewsArticle) {
         if savedIDs.contains(article.id) {
-            savedIDs.remove(article.id)
-            FeedCache.shared.deleteSaved(id: article.id)
+            removeFromSaved(article)
         } else {
-            savedIDs.insert(article.id)
-            var saved = FeedCache.shared.loadSaved()
-            if !saved.contains(where: { $0.id == article.id }) {
-                saved.append(article)
-                FeedCache.shared.saveSaved(saved)
-            }
+            addToSaved(article)
         }
-    }
-    
-    private func persistSavedArticles() {
-        let saved = articles.filter { savedIDs.contains($0.id) }
-        FeedCache.shared.saveSaved(saved)
     }
     
     func isSaved(_ article: NewsArticle) -> Bool {
         savedIDs.contains(article.id)
     }
+    
+    var visibleArticles: [NewsArticle] {
+        Array(articles.prefix(visibleCount))
+    }
 }
+
+// MARK: - Private Methods
+@available(iOS 17.0, *)
+private extension NewsViewModel {
+    
+    func loadSavedArticles() async {
+        guard !hasLoadedSavedArticles else { return }
+        
+        do {
+            let saved = try cache.loadSaved()
+            self.savedIDs = Set(saved.map(\.id))
+            self.hasLoadedSavedArticles = true
+        } catch {
+            print("Failed to load saved articles: \(error.localizedDescription)")
+            self.savedIDs = []
+        }
+    }
+    
+    func loadFromCache(links: [RssLink]) async {
+        var cachedArticles: [NewsArticle] = []
+        
+        for link in links {
+            do {
+                if let articles = try? cache.load(for: link.cacheKey, maxAge: .greatestFiniteMagnitude) {
+                    cachedArticles.append(contentsOf: articles)
+                }
+            }
+        }
+        
+        if !cachedArticles.isEmpty {
+            updateArticles(with: cachedArticles)
+        } else {
+            self.errorMessage = "No internet connection and no cached data available"
+        }
+    }
+    
+    func fetchFromNetwork(links: [RssLink]) async {
+        do {
+            var fetchedAll: [NewsArticle] = []
+            
+            try await withThrowingTaskGroup(of: [NewsArticle].self) { group in
+                for link in links {
+                    group.addTask {
+                        try await self.rssConnector.fetchNews(for: link, maxCacheAge: 15 * 60)
+                    }
+                }
+                
+                for try await batch in group {
+                    fetchedAll.append(contentsOf: batch)
+                }
+            }
+            
+            updateArticles(with: fetchedAll)
+            
+        } catch {
+            self.errorMessage = error.localizedDescription
+            await loadFromCache(links: links)
+        }
+    }
+    
+    func updateArticles(with newArticles: [NewsArticle]) {
+        let unique = removeDuplicatesKeepingNewest(newArticles)
+        let sorted = unique.sorted { $0.pubDate > $1.pubDate }
+        
+        self.articles = sorted
+        self.visibleCount = min(pageSize, sorted.count)
+    }
+    
+    func removeDuplicatesKeepingNewest(_ articles: [NewsArticle]) -> [NewsArticle] {
+        var newestArticlesByID: [String: NewsArticle] = [:]
+        
+        for article in articles {
+            if let existingArticle = newestArticlesByID[article.id],
+               existingArticle.pubDate > article.pubDate {
+                continue
+            }
+            newestArticlesByID[article.id] = article
+        }
+        
+        return Array(newestArticlesByID.values)
+    }
+    
+    func addToSaved(_ article: NewsArticle) {
+        savedIDs.insert(article.id)
+        
+        do {
+            var saved = try cache.loadSaved()
+            if !saved.contains(where: { $0.id == article.id }) {
+                saved.append(article)
+                try cache.saveSavedNews(saved)
+            }
+        } catch {
+            print("Failed to save article: \(error.localizedDescription)")
+            savedIDs.remove(article.id)
+        }
+    }
+    
+    func removeFromSaved(_ article: NewsArticle) {
+        savedIDs.remove(article.id)
+        
+        do {
+            try cache.deleteSaved(id: article.id)
+        } catch {
+            print("Failed to delete saved article: \(error.localizedDescription)")
+            savedIDs.insert(article.id)
+        }
+    }
+}
+
+// MARK: - NetworkMonitoring Protocol
+protocol NetworkMonitoring {
+    var isConnected: Bool { get }
+}
+
+extension NetworkMonitor: NetworkMonitoring {}

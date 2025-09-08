@@ -1,100 +1,150 @@
 import Foundation
 
-struct CachedFeed: Codable {
-    let fetchedAt: Date
-    let articles: [NewsArticle]
+protocol FeedCaching {
+    func load(for key: String, maxAge: TimeInterval) throws -> [NewsArticle]
+    func save(_ articles: [NewsArticle], for key: String) throws
+    func eTag(for key: String) -> String?
+    func setETag(_ etag: String?, for key: String)
+    func lastModified(for key: String) -> String?
+    func setLastModified(_ lastModified: String?, for key: String)
+    
+    func loadSaved() throws -> [NewsArticle]
+    func saveSavedNews(_ articles: [NewsArticle]) throws
+    func deleteSaved(id: String) throws
+    func updateArticleWithDescription(article: NewsArticle, description: String) throws
 }
 
-struct SavedArticles: Codable {
-    let savedAt: Date
-    let articles: [NewsArticle]
-}
-
-final class FeedCache {
+final class FeedCache: FeedCaching {
     static let shared = FeedCache()
-    private let fm = FileManager.default
-
+    
+    private let fileManager: FileManager
+    private let userDefaults: UserDefaults
+    private let decoder: JSONDecoder
+    private let encoder: JSONEncoder
+    
+    init(
+        fileManager: FileManager = .default,
+        userDefaults: UserDefaults = .standard,
+        decoder: JSONDecoder = JSONDecoder(),
+        encoder: JSONEncoder = JSONEncoder()
+    ) {
+        self.fileManager = fileManager
+        self.userDefaults = userDefaults
+        self.decoder = decoder
+        self.encoder = encoder
+    }
+    
+    // MARK: - Cache Keys
+    
+    private enum UDKey {
+        static func etag(_ k: String) -> String { "etag-\(k)" }
+        static func lastModified(_ k: String) -> String { "lm-\(k)" }
+    }
+    
     private func cacheURL(for key: String) -> URL {
-        let dir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        return dir.appendingPathComponent("feed-\(key).json")
+        let directory = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        return directory.appendingPathComponent("feed-\(key).json")
     }
-
-    func load(for key: String, maxAge: TimeInterval) -> [NewsArticle]? {
+    
+    // MARK: - Feed Caching
+    
+    func load(for key: String, maxAge: TimeInterval) throws -> [NewsArticle] {
         let url = cacheURL(for: key)
-        guard let data = try? Data(contentsOf: url),
-              let cached = try? JSONDecoder().decode(CachedFeed.self, from: data) else { return nil }
-        if Date().timeIntervalSince(cached.fetchedAt) <= maxAge {
-            return cached.articles
+        
+        guard fileManager.fileExists(atPath: url.path) else {
+            throw CacheError.fileNotFound
         }
-        return nil
-    }
-
-    func save(_ articles: [NewsArticle], for key: String) {
-        let payload = CachedFeed(fetchedAt: Date(), articles: articles)
-        if let data = try? JSONEncoder().encode(payload) {
-            try? data.write(to: cacheURL(for: key), options: .atomic)
+        
+        let data = try Data(contentsOf: url)
+        let cached = try decoder.decode(CachedFeed.self, from: data)
+        
+        guard Date().timeIntervalSince(cached.fetchedAt) <= maxAge else {
+            throw CacheError.cacheExpired
         }
-    }
-
-    func etag(for key: String) -> String? {
-        UserDefaults.standard.string(forKey: "etag-\(key)")
-    }
-    func setETag(_ v: String?, for key: String) {
-        UserDefaults.standard.setValue(v, forKey: "etag-\(key)")
-    }
-
-    func lastModified(for key: String) -> String? {
-        UserDefaults.standard.string(forKey: "lm-\(key)")
-    }
-    func setLastModified(_ v: String?, for key: String) {
-        UserDefaults.standard.setValue(v, forKey: "lm-\(key)")
-    }
-}
-
-extension FeedCache {
-    private var savedKey: String { "savedArticles" }
-    func loadSaved() -> [NewsArticle] {
-        let url = cacheURL(for: savedKey)
-        guard let data = try? Data(contentsOf: url),
-              let cached = try? JSONDecoder().decode(SavedArticles.self, from: data)
-        else { return [] }
+        
         return cached.articles
     }
     
-    func saveSaved(_ articles: [NewsArticle]) {
-        let payload = SavedArticles(savedAt: Date(), articles: articles)
-        if let data = try? JSONEncoder().encode(payload) {
-            try? data.write(to: cacheURL(for: savedKey), options: .atomic)
+    func save(_ articles: [NewsArticle], for key: String) throws {
+        let payload = CachedFeed(fetchedAt: Date(), articles: articles)
+        let data = try encoder.encode(payload)
+        let url = cacheURL(for: key)
+        
+        // Create directory if needed
+        let directory = url.deletingLastPathComponent()
+        if !fileManager.fileExists(atPath: directory.path) {
+            try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        
+        try data.write(to: url, options: .atomic)
+    }
+    
+    func eTag(for key: String) -> String? {
+        userDefaults.string(forKey: UDKey.etag(key))
+    }
+    
+    func setETag(_ value: String?, for key: String) {
+        let key = UDKey.etag(key)
+        if let value = value {
+            userDefaults.set(value, forKey: key)
+        } else {
+            userDefaults.removeObject(forKey: key)
         }
     }
     
-    func deleteSaved(id: String) {
-        var saved = loadSaved()
-        saved.removeAll { $0.id == id }
-        saveSaved(saved)
+    func lastModified(for key: String) -> String? {
+        userDefaults.string(forKey: UDKey.lastModified(key))
     }
     
-    func updateArticleWithDescription(article: NewsArticle, description: String) {
-        var savedArticles = loadSaved()
+    func setLastModified(_ value: String?, for key: String) {
+        let key = UDKey.lastModified(key)
+        if let value = value {
+            userDefaults.set(value, forKey: key)
+        } else {
+            userDefaults.removeObject(forKey: key)
+        }
+    }
+    
+    // MARK: - Saved Articles
+    
+    private var savedKey: String { "savedArticles" }
+    
+    func loadSaved() throws -> [NewsArticle] {
+        let url = cacheURL(for: savedKey)
+        
+        guard fileManager.fileExists(atPath: url.path) else {
+            return []
+        }
+        
+        let data = try Data(contentsOf: url)
+        let saved = try decoder.decode(SavedArticles.self, from: data)
+        return saved.articles
+    }
+    
+    func saveSavedNews(_ articles: [NewsArticle]) throws {
+        let payload = SavedArticles(savedAt: Date(), articles: articles)
+        let data = try encoder.encode(payload)
+        let url = cacheURL(for: savedKey)
+        
+        try data.write(to: url, options: .atomic)
+    }
+    
+    func deleteSaved(id: String) throws {
+        var savedArticles = try loadSaved()
+        savedArticles.removeAll { $0.id == id }
+        try saveSavedNews(savedArticles)
+    }
+    
+    func updateArticleWithDescription(article: NewsArticle, description: String) throws {
+        var savedArticles = try loadSaved()
         
         if let index = savedArticles.firstIndex(where: { $0.id == article.id }) {
-            let oldArticle = savedArticles[index]
-            let updatedArticle = NewsArticle(
-                guid: oldArticle.link,
-                provider: oldArticle.provider,
-                title: oldArticle.title,
-                link: oldArticle.link,
-                description: oldArticle.description,
-                detailsDescription: description,
-                pubDate: oldArticle.pubDate,
-                mediaThumbnail: oldArticle.mediaThumbnail
-            )
-            
+            var updatedArticle = savedArticles[index]
+            updatedArticle.detailsDescription = description
             savedArticles[index] = updatedArticle
-            saveSaved(savedArticles)
         } else {
             let minimalArticle = NewsArticle(
-                guid: article.id,
+                guid: article.guid,
                 provider: article.provider,
                 title: article.title,
                 link: article.link,
@@ -103,9 +153,39 @@ extension FeedCache {
                 pubDate: article.pubDate,
                 mediaThumbnail: article.mediaThumbnail
             )
-            
             savedArticles.append(minimalArticle)
-            saveSaved(savedArticles)
+        }
+        
+        try saveSavedNews(savedArticles)
+    }
+}
+
+// MARK: - Supporting Types
+
+private struct CachedFeed: Codable {
+    let fetchedAt: Date
+    let articles: [NewsArticle]
+}
+
+private struct SavedArticles: Codable {
+    let savedAt: Date
+    let articles: [NewsArticle]
+}
+
+enum CacheError: Error, LocalizedError {
+    case fileNotFound
+    case cacheExpired
+    case encodingFailed
+    case decodingFailed
+    case fileWriteFailed
+    
+    var errorDescription: String? {
+        switch self {
+        case .fileNotFound: return "Cache file not found"
+        case .cacheExpired: return "Cache has expired"
+        case .encodingFailed: return "Failed to encode data"
+        case .decodingFailed: return "Failed to decode data"
+        case .fileWriteFailed: return "Failed to write to file"
         }
     }
 }

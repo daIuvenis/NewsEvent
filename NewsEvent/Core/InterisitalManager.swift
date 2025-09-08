@@ -14,6 +14,7 @@ final class InterstitialManager: NSObject, FullScreenContentDelegate {
     
     private let adUnitID = "ca-app-pub-9023042309368018/9642059758"
     private let frequency = 2
+    private let minimumTimeBetweenAds: TimeInterval = 0.8
     
     private var interstitial: InterstitialAd?
     private var handledSessions = Set<UUID>()
@@ -22,59 +23,102 @@ final class InterstitialManager: NSObject, FullScreenContentDelegate {
     
     override init() {
         super.init()
-        preload()
+        preloadAd()
     }
+}
+
+extension InterstitialManager {
     
-    func registerOpenAndMaybeShow(sessionID: UUID) {
-        guard !handledSessions.contains(sessionID) else { return }
-        handledSessions.insert(sessionID)
+    func handleAdDisplay(for sessionID: UUID) {
+        guard registerSession(sessionID) else { return }
+        guard canShowAdNow() else { return }
         
-        if let t = lastShowTime, Date().timeIntervalSince(t) < 0.8 {
-            return
-        }
+        let sessionCount = incrementSessionCounter()
         
-        var count = UserDefaults.standard.integer(forKey: counterKey)
-        count += 1
-        UserDefaults.standard.set(count, forKey: counterKey)
-        
-        if count.isMultiple(of: frequency) {
+        if shouldShowAd(after: sessionCount) {
             showAdIfAvailable()
         } else {
-            preload()
+            preloadAd()
         }
     }
+}
+
+private extension InterstitialManager {
     
-    private func preload() {
+    func registerSession(_ sessionID: UUID) -> Bool {
+        guard !isSessionHandled(sessionID) else { return false }
+        markSessionAsHandled(sessionID)
+        return true
+    }
+
+    func isSessionHandled(_ sessionID: UUID) -> Bool {
+        handledSessions.contains(sessionID)
+    }
+
+    func markSessionAsHandled(_ sessionID: UUID) {
+        handledSessions.insert(sessionID)
+    }
+}
+
+private extension InterstitialManager {
+    
+    func canShowAdNow() -> Bool {
+        guard let lastShowTime = lastShowTime else { return true }
+        return Date().timeIntervalSince(lastShowTime) >= minimumTimeBetweenAds
+    }
+}
+
+private extension InterstitialManager {
+    
+    func incrementSessionCounter() -> Int {
+        let newCount = getSessionCount() + 1
+        saveSessionCount(newCount)
+        return newCount
+    }
+    
+    func getSessionCount() -> Int {
+        UserDefaults.standard.integer(forKey: counterKey)
+    }
+    
+    func saveSessionCount(_ count: Int) {
+        UserDefaults.standard.set(count, forKey: counterKey)
+    }
+}
+
+private extension InterstitialManager {
+    
+    func shouldShowAd(after sessionCount: Int) -> Bool {
+        sessionCount.isMultiple(of: frequency)
+    }
+    
+    func preloadAd() {
         InterstitialAd.load(with: adUnitID, request: Request()) { [weak self] ad, error in
             if let error = error {
                 print("Failed to load ad: \(error.localizedDescription)")
+                return
             }
+            
             self?.interstitial = ad
             self?.interstitial?.fullScreenContentDelegate = self
         }
     }
     
-    private func showAdIfAvailable() {
+    func showAdIfAvailable() {
         guard let ad = interstitial,
-              let root = Self.topViewController() else {
-            preload()
+              let rootViewController = UIViewController.topMost else {
+            preloadAd()
             return
         }
-        ad.present(from: root)
+        
+        ad.present(from: rootViewController)
         interstitial = nil
+        lastShowTime = Date()
     }
+}
+
+extension InterstitialManager {
     
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
-        preload()
-    }
-    
-    private static func topViewController() -> UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = scenes
-            .first(where: { $0.activationState == .foregroundActive })?
-            .windows.first(where: { $0.isKeyWindow })
-        var top = window?.rootViewController
-        while let presented = top?.presentedViewController { top = presented }
-        return top
+        preloadAd()
     }
 }

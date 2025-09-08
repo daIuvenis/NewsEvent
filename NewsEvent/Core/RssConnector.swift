@@ -7,63 +7,156 @@
 import Foundation
 import FeedKit
 
-final class RssConnector {
+protocol RssConnecting {
+    func fetchNews(for link: RssLink, maxCacheAge: TimeInterval) async throws -> [NewsArticle]
+}
+
+final class RssConnector: RssConnecting {
     static let shared = RssConnector()
-    private let session = makeSession()
+    
+    private let session: URLSession
+    private let cache: FeedCaching
+    
+    init(session: URLSession? = nil, cache: FeedCaching = FeedCache.shared) {
+        self.session = session ?? NetworkCacheManager.shared.makeSession()
+        self.cache = cache
+    }
     
     func fetchNews(
         for link: RssLink,
         maxCacheAge: TimeInterval = 15 * 60
     ) async throws -> [NewsArticle] {
-        if let cached = FeedCache.shared.load(for: link.cacheKey, maxAge: maxCacheAge) {
-            return cached
+        if let cachedArticles = try await getCachedArticlesIfValid(for: link, maxAge: maxCacheAge) {
+            return cachedArticles
         }
         
-        var req = URLRequest(url: link.url)
-        req.setValue("NewsEvent/1.0 (iOS; SwiftUI)", forHTTPHeaderField: "User-Agent")
-        if let etag = FeedCache.shared.etag(for: link.cacheKey) {
-            req.setValue(etag, forHTTPHeaderField: "If-None-Match")
-        }
-        if let lm = FeedCache.shared.lastModified(for: link.cacheKey) {
-            req.setValue(lm, forHTTPHeaderField: "If-Modified-Since")
+        let (data, response) = try await fetchDataFromNetwork(for: link)
+        
+        if try await handleNotModifiedResponse(response, for: link) {
+            return try await getStaleArticles(from: link)
         }
         
-        let (data, resp) = try await session.data(for: req)
-        if let http = resp as? HTTPURLResponse, http.statusCode == 304 {
-            if let stale = FeedCache.shared.load(for: link.cacheKey, maxAge: .greatestFiniteMagnitude) {
-                return stale
-            }
+        let articles = try parseArticles(from: data, for: link)
+        
+        await cacheArticles(articles, for: link)
+        
+        return articles
+    }
+    
+    private func getCachedArticlesIfValid(for link: RssLink, maxAge: TimeInterval) async throws -> [NewsArticle]? {
+        do {
+            return try cache.load(for: link.cacheKey, maxAge: maxAge)
+        } catch CacheError.cacheExpired, CacheError.fileNotFound {
+            return nil
+        } catch {
+            throw RssError.cacheError(error)
+        }
+    }
+
+    private func getStaleArticles(from link: RssLink) async throws -> [NewsArticle] {
+        do {
+            return try cache.load(for: link.cacheKey, maxAge: .greatestFiniteMagnitude)
+        } catch {
+            throw RssError.cacheMiss
+        }
+    }
+
+    private func cacheArticles(_ articles: [NewsArticle], for link: RssLink) async {
+        do {
+            try cache.save(articles, for: link.cacheKey)
+        } catch {
+            print("Failed to cache articles: \(error.localizedDescription)")
+        }
+    }
+
+    private func fetchDataFromNetwork(for link: RssLink) async throws -> (Data, URLResponse) {
+        var request = URLRequest(url: link.url)
+        request.setValue("NewsEvent/1.0 (iOS; SwiftUI)", forHTTPHeaderField: "User-Agent")
+        addCacheHeaders(to: &request, for: link.cacheKey)
+        
+        do {
+            return try await session.data(for: request)
+        } catch {
+            throw RssError.networkError(error)
+        }
+    }
+
+    private func handleNotModifiedResponse(_ response: URLResponse, for link: RssLink) async throws -> Bool {
+        guard let httpResponse = response as? HTTPURLResponse else { return false }
+        
+        if httpResponse.statusCode == 304 {
+            return true
         }
         
-        if let http = resp as? HTTPURLResponse {
-            FeedCache.shared.setETag(http.value(forHTTPHeaderField: "ETag"), for: link.cacheKey)
-            FeedCache.shared.setLastModified(http.value(forHTTPHeaderField: "Last-Modified"), for: link.cacheKey)
+        updateCacheHeaders(from: response, for: link.cacheKey)
+        return false
+    }
+
+    private func parseArticles(from data: Data, for link: RssLink) throws -> [NewsArticle] {
+        do {
+            return try parseRSSFeed(data: data, for: link)
+        } catch {
+            throw RssError.parsingError(error)
+        }
+    }
+    
+    private func addCacheHeaders(to request: inout URLRequest, for cacheKey: String) {
+        if let etag = cache.eTag(for: cacheKey) {
+            request.setValue(etag, forHTTPHeaderField: "If-None-Match")
         }
         
+        if let lastModified = cache.lastModified(for: cacheKey) {
+            request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since")
+        }
+    }
+        
+    private func updateCacheHeaders(from response: URLResponse, for cacheKey: String) {
+        guard let httpResponse = response as? HTTPURLResponse else { return }
+        
+        if let etag = httpResponse.value(forHTTPHeaderField: "ETag") {
+            cache.setETag(etag, for: cacheKey)
+        }
+        
+        if let lastModified = httpResponse.value(forHTTPHeaderField: "Last-Modified") {
+            cache.setLastModified(lastModified, for: cacheKey)
+        }
+    }
+        
+    private func handleNotModifiedResponse(for cacheKey: String) throws -> [NewsArticle] {
+        guard let cachedArticles = try? cache.load(for: cacheKey, maxAge: .greatestFiniteMagnitude) else {
+            throw RssError.cacheMiss
+        }
+        return cachedArticles
+    }
+    
+    private func parseRSSFeed(data: Data, for link: RssLink) throws -> [NewsArticle] {
         let parser = FeedParser(data: data)
-        let feed = try parser.parse().get()
-        guard let rss = feed.rssFeed else { return [] }
+        let result = try parser.parse().get()
         
-        let articles: [NewsArticle] = (rss.items ?? [])
+        guard let rssFeed = result.rssFeed else {
+            throw RssError.invalidFeedFormat
+        }
+        
+        return (rssFeed.items ?? [])
             .compactMap { item in
-                guard let title = item.title, let linkStr = item.link else { return nil }
-                let imageURL = self.extractImageURL(from: item)
-                
-                return NewsArticle(
-                    guid: item.link,
-                    provider: rss.title ?? link.providerName,
-                    title: title,
-                    link: linkStr,
-                    description: item.description,
-                    detailsDescription: "",
-                    pubDate: item.pubDate ?? Date(),
-                    mediaThumbnail: imageURL
-                )
+                createNewsArticle(from: item, rssFeed: rssFeed, link: link)
             }
             .sorted { $0.pubDate > $1.pubDate }
+    }
         
-        FeedCache.shared.save(articles, for: link.cacheKey)
-        return articles
+    private func createNewsArticle(from item: RSSFeedItem, rssFeed: RSSFeed, link: RssLink) -> NewsArticle? {
+        guard let title = item.title, let linkString = item.link else { return nil }
+        
+        return NewsArticle(
+            guid: item.guid?.value ?? item.link,
+            provider: rssFeed.title ?? link.providerName,
+            title: title,
+            link: linkString,
+            description: item.description,
+            detailsDescription: "",
+            pubDate: item.pubDate ?? Date(),
+            mediaThumbnail: extractImageURL(from: item)
+        )
     }
     
     private func extractImageURL(from item: RSSFeedItem) -> String? {
@@ -119,6 +212,29 @@ enum RssLink {
         case .bbcNews: return "BBC"
         case .nytWorld: return "NYT"
         case .polygon: return "POL"
+        }
+    }
+}
+
+enum RssError: Error, LocalizedError {
+    case cacheMiss
+    case invalidFeedFormat
+    case networkError(Error)
+    case cacheError(Error)
+    case parsingError(Error)
+    
+    var errorDescription: String? {
+        switch self {
+        case .cacheMiss:
+            return "Cache data is missing"
+        case .invalidFeedFormat:
+            return "Invalid RSS feed format"
+        case .networkError(let error):
+            return "Network error: \(error.localizedDescription)"
+        case .cacheError(let error):
+            return "Cache error: \(error.localizedDescription)"
+        case .parsingError(let error):
+            return "Parsing error: \(error.localizedDescription)"
         }
     }
 }

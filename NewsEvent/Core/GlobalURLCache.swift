@@ -7,18 +7,26 @@
 
 import Foundation
 
-func configureURLCache() {
-    URLCache.shared = URLCache(
-        memoryCapacity: 50 * 1024 * 1024,
-        diskCapacity: 200 * 1024 * 1024,
-        diskPath: "URLCache"
-    )
-}
-
-func makeSession() -> URLSession {
-    let cfg = URLSessionConfiguration.default
-    cfg.requestCachePolicy = .returnCacheDataElseLoad
-    cfg.urlCache = URLCache.shared
-    cfg.httpMaximumConnectionsPerHost = 4
-    return URLSession(configuration: cfg)
+final class NetworkCacheManager {
+    static let shared = NetworkCacheManager()
+    
+    private init() {
+        configureURLCache()
+    }
+    
+    func configureURLCache() {
+        URLCache.shared = URLCache(
+            memoryCapacity: 50 * 1024 * 1024,
+            diskCapacity: 200 * 1024 * 1024,
+            diskPath: "URLCache"
+        )
+    }
+    
+    func makeSession() -> URLSession {
+        let configuration = URLSessionConfiguration.default
+        configuration.requestCachePolicy = .returnCacheDataElseLoad
+        configuration.urlCache = URLCache.shared
+        configuration.httpMaximumConnectionsPerHost = 4
+        return URLSession(configuration: configuration)
+    }
 }
