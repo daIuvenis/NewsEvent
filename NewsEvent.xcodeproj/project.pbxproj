@@ -12,7 +12,18 @@
 		CEF194AA2E60AC21002CC5ED /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = CEF194A92E60AC21002CC5ED /* SwiftSoup */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		9DAA3D5A2E71CB1B0039A9D2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CE69F8542E53AF0C00FBD30E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CE69F85B2E53AF0C00FBD30E;
+			remoteInfo = NewsEvent;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		9DAA3D542E71CB1B0039A9D2 /* NewsEventUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NewsEventUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CE69F85C2E53AF0C00FBD30E /* NewsEvent.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NewsEvent.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -24,13 +35,26 @@
 			);
 			target = CE69F85B2E53AF0C00FBD30E /* NewsEvent */;
 		};
+		9DAA3D622E71D7830039A9D2 /* Exceptions for "NewsEvent" folder in "NewsEventUITests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Utils/AccessibilityIDs.swift,
+			);
+			target = 9DAA3D532E71CB1B0039A9D2 /* NewsEventUITests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		9DAA3D552E71CB1B0039A9D2 /* NewsEventUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = NewsEventUITests;
+			sourceTree = "<group>";
+		};
 		CE69F85E2E53AF0C00FBD30E /* NewsEvent */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				9D9B18152E68660B006B6677 /* Exceptions for "NewsEvent" folder in "NewsEvent" target */,
+				9DAA3D622E71D7830039A9D2 /* Exceptions for "NewsEvent" folder in "NewsEventUITests" target */,
 			);
 			path = NewsEvent;
 			sourceTree = "<group>";
@@ -38,6 +62,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		9DAA3D512E71CB1B0039A9D2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CE69F8592E53AF0C00FBD30E /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -54,6 +85,7 @@
 		CE69F8532E53AF0C00FBD30E = {
 			isa = PBXGroup;
 			children = (
+				9DAA3D552E71CB1B0039A9D2 /* NewsEventUITests */,
 				CE69F85D2E53AF0C00FBD30E /* Products */,
 				CE69F85E2E53AF0C00FBD30E /* NewsEvent */,
 			);
@@ -63,6 +95,7 @@
 			isa = PBXGroup;
 			children = (
 				CE69F85C2E53AF0C00FBD30E /* NewsEvent.app */,
+				9DAA3D542E71CB1B0039A9D2 /* NewsEventUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +103,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		9DAA3D532E71CB1B0039A9D2 /* NewsEventUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9DAA3D5E2E71CB1B0039A9D2 /* Build configuration list for PBXNativeTarget "NewsEventUITests" */;
+			buildPhases = (
+				9DAA3D502E71CB1B0039A9D2 /* Sources */,
+				9DAA3D512E71CB1B0039A9D2 /* Frameworks */,
+				9DAA3D522E71CB1B0039A9D2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9DAA3D5B2E71CB1B0039A9D2 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				9DAA3D552E71CB1B0039A9D2 /* NewsEventUITests */,
+			);
+			name = NewsEventUITests;
+			packageProductDependencies = (
+			);
+			productName = NewsEventUITests;
+			productReference = 9DAA3D542E71CB1B0039A9D2 /* NewsEventUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		CE69F85B2E53AF0C00FBD30E /* NewsEvent */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = CE69F8672E53AF0D00FBD30E /* Build configuration list for PBXNativeTarget "NewsEvent" */;
@@ -105,6 +161,10 @@
 				LastSwiftUpdateCheck = 1640;
 				LastUpgradeCheck = 1640;
 				TargetAttributes = {
+					9DAA3D532E71CB1B0039A9D2 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = CE69F85B2E53AF0C00FBD30E;
+					};
 					CE69F85B2E53AF0C00FBD30E = {
 						CreatedOnToolsVersion = 16.4;
 					};
@@ -130,11 +190,19 @@
 			projectRoot = "";
 			targets = (
 				CE69F85B2E53AF0C00FBD30E /* NewsEvent */,
+				9DAA3D532E71CB1B0039A9D2 /* NewsEventUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		9DAA3D522E71CB1B0039A9D2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CE69F85A2E53AF0C00FBD30E /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -145,6 +213,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		9DAA3D502E71CB1B0039A9D2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CE69F8582E53AF0C00FBD30E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -154,7 +229,47 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		9DAA3D5B2E71CB1B0039A9D2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CE69F85B2E53AF0C00FBD30E /* NewsEvent */;
+			targetProxy = 9DAA3D5A2E71CB1B0039A9D2 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		9DAA3D5C2E71CB1B0039A9D2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = andrii.d.NewsEventUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = NewsEvent;
+			};
+			name = Debug;
+		};
+		9DAA3D5D2E71CB1B0039A9D2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = andrii.d.NewsEventUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = NewsEvent;
+			};
+			name = Release;
+		};
 		CE69F8652E53AF0D00FBD30E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -341,6 +456,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		9DAA3D5E2E71CB1B0039A9D2 /* Build configuration list for PBXNativeTarget "NewsEventUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9DAA3D5C2E71CB1B0039A9D2 /* Debug */,
+				9DAA3D5D2E71CB1B0039A9D2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		CE69F8572E53AF0C00FBD30E /* Build configuration list for PBXProject "NewsEvent" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

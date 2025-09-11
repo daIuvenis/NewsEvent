@@ -67,6 +67,7 @@ struct NewsDetailView: View {
             .font(.custom("Poppins-SemiBold", size: 20))
             .foregroundStyle(.white)
             .padding(.horizontal, 16)
+            .accessibilityIdentifier(NewsDetailViewAccessibilityIDs.newsTitle)
     }
 }
 
@@ -79,6 +80,7 @@ private struct SourceLink: View {
             .foregroundStyle(.red)
             .underline()
             .padding(.horizontal, 16)
+            .accessibilityIdentifier(NewsDetailViewAccessibilityIDs.readInSourceButton)
     }
 }
 
@@ -125,7 +127,9 @@ private struct NewsImage: View {
             case .empty:
                 ProgressView().frame(height: 200)
             case .success(let image):
-                image.resizable().scaledToFill()
+                image
+                    .resizable()
+                    .scaledToFill()
             case .failure:
                 Image(systemName: "photo")
                     .resizable().scaledToFit().opacity(0.4)
@@ -150,6 +154,7 @@ private struct NewsDescription: View {
                     .font(.custom("Poppins-Medium", size: 14))
                     .foregroundStyle(.white)
                     .padding(.top, 8)
+                    .accessibilityIdentifier(NewsDetailViewAccessibilityIDs.description)
             }
             
             if viewModel.isLoading {
