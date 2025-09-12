@@ -40,6 +40,7 @@ struct TabBarView: View {
                             .padding(.vertical, 0)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("\(tab.rawValue)Tab")
                 }
             }
             .padding(.horizontal)

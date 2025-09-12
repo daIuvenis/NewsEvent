@@ -17,6 +17,7 @@ struct NewsRowView: View {
     var urlImage: String? {
         article.highResThumbnail ?? article.mediaThumbnail
     }
+    var id: Int = 0
     
     var body: some View {
         VStack(alignment: .center, spacing: 0) {
@@ -24,7 +25,8 @@ struct NewsRowView: View {
                 provider: article.provider,
                 date: article.publishedRelative,
                 isSaved: isSaved,
-                onToggleSave: onToggleSave
+                onToggleSave: onToggleSave,
+                index: id
             )
             titleSection
             descriptionSection
@@ -43,6 +45,7 @@ struct NewsRowView: View {
             .padding(.horizontal)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("newsTitle-\(id)")
     }
     
     @ViewBuilder
@@ -65,25 +68,31 @@ private struct Header: View {
     let date: String
     let isSaved: Bool
     let onToggleSave: () -> Void
+    var index: Int = 0
     
     var body: some View {
-        HStack {
-            Text("\(provider) · \(date)")
-                .font(.custom("Poppins-Regular", size: 12))
-                .foregroundStyle(Color.gray)
-            Spacer()
-            
-            Button(action: onToggleSave) {
-                Image(systemName: "bookmark")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 28, height: 28)
-                    .foregroundStyle(isSaved ? .red : .gray)
+        ZStack {
+            HStack {
+                Text("\(provider) · \(date)")
+                    .font(.custom("Poppins-Regular", size: 12))
+                    .foregroundStyle(Color.gray)
+                Spacer()
+                
+                Button(action: onToggleSave) {
+                    Image(systemName: "bookmark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 28, height: 28)
+                        .foregroundStyle(isSaved ? .red : .gray)
+                }
+                .buttonStyle(.plain)
+                .contentShape(Circle())
+                .zIndex(1)
+                .accessibilityIdentifier("\(NewsListViewAccessibilityIDs.saveNewsButton)\(index)")
             }
-            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
     }
 }
 

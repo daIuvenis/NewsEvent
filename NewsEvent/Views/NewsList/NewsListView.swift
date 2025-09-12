@@ -123,7 +123,8 @@ private struct NewsScrollView: View {
                         NewsRowView(
                             article: article,
                             isSaved: viewModel.isSaved(article),
-                            onToggleSave: { viewModel.toggleSave(for: article) }
+                            onToggleSave: { viewModel.toggleSave(for: article) },
+                            id: index
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
