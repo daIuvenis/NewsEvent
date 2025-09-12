@@ -30,3 +30,31 @@ struct NewsArticle: Identifiable, Hashable, Codable {
         return BBCImageURLProcessor.highResImageURL(from: thumb, targetWidth: 720)
     }
 }
+
+extension NewsArticle {
+    static func mockBBCArticle() -> NewsArticle {
+        NewsArticle(
+            guid: "test-bbc",
+            provider: "BBC News",
+            title: "Test Title",
+            link: "https://bbc.com/test",
+            description: "Test description",
+            detailsDescription: nil,
+            pubDate: Date(),
+            mediaThumbnail: "https://test.com/image.jpg"
+        )
+    }
+    
+    static func mockPolygonArticle() -> NewsArticle {
+        NewsArticle(
+            guid: "test-polygon",
+            provider: "Polygon.com",
+            title: "Test Title",
+            link: "https://polygon.com/test",
+            description: "Test description",
+            detailsDescription: nil,
+            pubDate: Date(),
+            mediaThumbnail: "https://test.com/image.jpg"
+        )
+    }
+}
